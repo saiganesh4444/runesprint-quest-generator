@@ -171,6 +171,35 @@ class TestRuneSprintAPI(unittest.TestCase):
         quests = {self.generate("dungeon", 2)["quest"] for _ in range(6)}
         self.assertEqual(len(quests), 6)
 
+    def test_last_quests_caps_at_4_when_more_than_4_generated(self):
+        generated = [
+            self.generate("castle", rating)["quest"] for rating in (1, 2, 3, 4, 2)
+        ]
+        status, data, _ = self.request("GET", "/last-quests")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(data), 4)
+        self.assertEqual(data, generated[-4:])
+
+    def test_non_object_json_returns_400(self):
+        status, data, _ = self.request("POST", "/generate-quest", body=["forest", 2])
+        self.assertEqual(status, 400)
+        self.assertIn("both fields are required", data["error"])
+
+    def test_oversized_body_returns_413(self):
+        status, data, _ = self.request(
+            "POST", "/generate-quest", raw='{"theme": "' + ("a" * 20000) + '"}'
+        )
+        self.assertEqual(status, 413)
+        self.assertIn("too large", data["error"])
+
+    def test_challenge_rating_alias_in_api_body(self):
+        status, data, _ = self.request(
+            "POST", "/generate-quest", {"theme": "mountain", "challenge_rating": 4}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["difficulty"], 4)
+        self.assertIn("level 4 challenges", data["quest"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,7 @@ from quest_generator import (
     reset_generated_quests,
     validate_quest_input,
 )
+from store import QuestStore
 
 
 class TestGenerateQuest(unittest.TestCase):
@@ -57,6 +58,24 @@ class TestGenerateQuest(unittest.TestCase):
     def test_challenge_rating_keyword_alias(self):
         quest = generate_quest("swamp", challenge_rating=4)
         self.assertIn("level 4 challenges", quest)
+
+    def test_generator_class_supports_rating_aliases_and_rejects_unknown_kwargs(self):
+        generator = QuestGenerator()
+        quest = generator.generate("mountain", rating=3)
+        self.assertIn("level 3 challenges", quest)
+        with self.assertRaises(TypeError):
+            generator.generate("forest", 2, unknown_arg=True)
+
+
+class TestQuestStore(unittest.TestCase):
+    def test_last_returns_at_most_4_oldest_to_newest(self):
+        store = QuestStore()
+        self.assertEqual(store.last(4), [])
+        for idx in range(1, 7):
+            store.add("forest", 1, f"Quest {idx}")
+        self.assertEqual(len(store), 6)
+        self.assertEqual(store.last(4), ["Quest 3", "Quest 4", "Quest 5", "Quest 6"])
+        self.assertEqual(store.last(0), [])
 
 
 class TestValidation(unittest.TestCase):
