@@ -30,7 +30,7 @@ In a second terminal run the tests and narrate:
 python -m unittest discover -s tests -v
 ```
 
-> "34 tests, all passing, no pytest or pip installs needed — the app
+> "40 tests, all passing, no pytest or pip installs needed — the app
 > is Python standard library only, so `python app.py` runs anywhere.
 > The API tests start a real server and replay the exact checked cases
 > from the brief."
@@ -79,6 +79,9 @@ Open `quest_generator.py`:
   Invalid values collect *every* problem into one message. Mention
   the `bool` guard: in Python `True` is an `int`, so it's explicitly
   rejected as a rating.
+- `_resolve_difficulty` / `_generate_unique`: shared helpers used by both
+  `generate_quest()` and `QuestGenerator.generate()` to avoid duplicate
+  validation or collision-retry logic.
 - `_build_once`: the template — opener + the two guaranteed phrases
   ("recover the lost relic", `level {n} challenges`, which is why those
   checks can never fail by luck) + a random twist and reward.

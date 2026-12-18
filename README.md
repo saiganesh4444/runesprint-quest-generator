@@ -32,13 +32,13 @@ python app.py --port 8000        # or: PORT=8000 python app.py
 python app.py --host 127.0.0.1 --port 5000
 ```
 
-Run the tests (34 tests, standard-library `unittest`, no pytest needed):
+Run the tests (40 tests, standard-library `unittest`, no pytest needed):
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Expected: `Ran 34 tests ... OK`
+Expected: `Ran 40 tests ... OK`
 
 ---
 
@@ -268,22 +268,15 @@ tests, demo the UI, then the three API checks (`ruins`/1, `unknown`/5,
 
 ## AI usage
 
-- **Tool used:** Muse Ember (AI coding assistant, via OpenCode).
-- **What it touched:** drafting and structuring the initial versions of
-  `quest_generator.py`, `store.py`, `app.py`, `templates/index.html`,
-  the tests and this README — i.e. a first-pass implementation of each
-  file from the brief's requirements, under my direction.
+- **Tools used:** Muse Ember (via OpenCode) for the initial scaffold, and Google Antigravity for code audit, refactoring, test expansion, UI polish, and live browser/API verification.
+- **What they touched:**
+  - *Muse Ember:* initial versions of `quest_generator.py`, `store.py`, `app.py`, `templates/index.html`, `tests/`, and `README.md`.
+  - *Google Antigravity:* deduplicating difficulty-alias resolution and unique-generation helpers in `quest_generator.py`, expanding `tests/` from 34 to 40 cases, adding "Surprise me" and "Copy quest" actions to `templates/index.html`, and verifying the live app and API.
 - **What I verified or changed afterwards:**
-  - Ran the full suite (`python -m unittest discover -s tests -v`,
-    34 tests) and a live-server smoke test reproducing every
-    "How it's checked" case over real HTTP; all pass.
-  - Caught and fixed a grammar bug in generated quests ("a a dangerous
-    trial") found during that smoke test.
-  - Discovered that the curl examples break under Windows PowerShell
-    quoting; added the tested `Invoke-RestMethod` equivalents to this
-    README after verifying them against the running server.
-  - The runtime app itself makes **no AI/LLM calls** — generation is
-    local template/random logic, so it works offline with no API keys.
+  - Ran the full suite (`python -m unittest discover -s tests -v`, 40 tests) and a live-server smoke test reproducing every "How it's checked" case over real HTTP; all pass.
+  - Caught and fixed grammar bugs in generated quests (`"a a dangerous trial"` and singular/plural verb agreement `"now haunt"` → `"recently blocked"`) and consistent proper-noun capitalization (`"Iron Crypts"`).
+  - Discovered that the curl examples break under Windows PowerShell quoting; added the tested `Invoke-RestMethod` equivalents to this README after verifying them against the running server.
+  - The runtime app itself makes **no AI/LLM calls** — generation is local template/random logic, so it works offline with no API keys.
 
 ## Limitations & future work
 
