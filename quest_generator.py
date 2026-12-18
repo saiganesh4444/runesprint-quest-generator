@@ -87,7 +87,7 @@ THEME_DATA: dict[str, dict[str, list[str]]] = {
         "places": [
             "the Underkeep Dungeon",
             "the Flooded Cells",
-            "the Iron crypts",
+            "the Iron Crypts",
             "the Mawbelow",
             "the Emberdeep Vaults",
             "the Rat King's Warren",
@@ -255,7 +255,7 @@ OPENERS: tuple[str, ...] = (
     "your party for help after {challenge} scattered the clues wide.",
     "In {place}, {npc} has a problem only brave travellers can solve — after "
     "{challenge} struck, a {theme} trail long thought safe has closed.",
-    "Word reaches the party from {place}: {challenge} now haunt a {theme} "
+    "Word reaches the party from {place}: {challenge} recently blocked a {theme} "
     "path, and {npc} is offering a reward for anyone bold enough to clear it.",
     "A weather-beaten notice in {place} warns of {challenge} near a {theme} "
     "landmark; {npc} asks your party to investigate before more are lost.",
@@ -423,6 +423,47 @@ def reset_generated_quests() -> None:
         _seen.clear()
 
 
+def _resolve_difficulty(
+    difficulty: Any,
+    challenge_rating: Any,
+    kwargs: dict[str, Any],
+    caller_name: str,
+) -> Any:
+    """Resolve difficulty and accepted keyword aliases, rejecting unknown kwargs."""
+    if difficulty is None:
+        difficulty = challenge_rating
+    if difficulty is None:
+        for alias in ("rating", "level", "challengeRating"):
+            if alias in kwargs:
+                difficulty = kwargs.pop(alias)
+                break
+    else:
+        for alias in ("rating", "level", "challengeRating"):
+            kwargs.pop(alias, None)
+    if kwargs:
+        unexpected = ", ".join(sorted(kwargs))
+        raise TypeError(f"{caller_name}() got unexpected keyword(s): {unexpected}")
+    return difficulty
+
+
+def _generate_unique(
+    theme: str,
+    difficulty: int,
+    rng: random.Random,
+    seen: set[str],
+    lock: threading.Lock,
+) -> str:
+    """Build a quest and re-roll on collision against ``seen``."""
+    quest = ""
+    for _ in range(50):
+        quest = _build_once(theme, difficulty, rng)
+        with lock:
+            if quest not in seen:
+                seen.add(quest)
+                return quest
+    return quest  # pragma: no cover - combination space is very large
+
+
 def generate_quest(
     theme: Any,
     difficulty: Any = None,
@@ -448,17 +489,9 @@ def generate_quest(
     Raises:
         QuestValidationError: for empty or invalid inputs.
     """
-    if difficulty is None:
-        difficulty = challenge_rating
-    if difficulty is None:
-        for alias in ("rating", "level", "challengeRating"):
-            if alias in kwargs:
-                difficulty = kwargs.pop(alias)
-                break
-    if kwargs:
-        unexpected = ", ".join(sorted(kwargs))
-        raise TypeError(f"generate_quest() got unexpected keyword(s): {unexpected}")
-
+    difficulty = _resolve_difficulty(
+        difficulty, challenge_rating, kwargs, "generate_quest"
+    )
     cleaned = validate_quest_input({"theme": theme, "difficulty": difficulty})
     theme = cleaned["theme"]
     difficulty = cleaned["difficulty"]
@@ -467,16 +500,9 @@ def generate_quest(
     if rng is not None:
         return _build_once(theme, difficulty, rng)
 
-    system_rng = random.Random()
-    for _ in range(50):
-        quest = _build_once(theme, difficulty, system_rng)
-        with _seen_lock:
-            if quest not in _seen:
-                _seen.add(quest)
-                return quest
-    # The combination space is huge, so this is unreachable in practice;
-    # fall back to a fresh build rather than ever raising in normal use.
-    return _build_once(theme, difficulty, system_rng)
+    return _generate_unique(
+        theme, difficulty, random.Random(), _seen, _seen_lock
+    )
 
 
 class QuestGenerator:
@@ -487,18 +513,26 @@ class QuestGenerator:
         self._seen: set[str] = set()
         self._lock = threading.Lock()
 
-    def generate(self, theme: Any, difficulty: Any = None, **kwargs: Any) -> str:
+    def generate(
+        self,
+        theme: Any,
+        difficulty: Any = None,
+        *,
+        challenge_rating: Any = None,
+        **kwargs: Any,
+    ) -> str:
         """Return a quest not previously returned by this instance."""
-        if difficulty is None and "challenge_rating" in kwargs:
-            difficulty = kwargs.pop("challenge_rating")
-        cleaned = validate_quest_input({"theme": theme, "difficulty": difficulty})
-        for _ in range(50):
-            quest = _build_once(cleaned["theme"], cleaned["difficulty"], self._rng)
-            with self._lock:
-                if quest not in self._seen:
-                    self._seen.add(quest)
-                    return quest
-        return quest  # pragma: no cover - combination space is very large
+        resolved = _resolve_difficulty(
+            difficulty, challenge_rating, kwargs, "QuestGenerator.generate"
+        )
+        cleaned = validate_quest_input({"theme": theme, "difficulty": resolved})
+        return _generate_unique(
+            cleaned["theme"],
+            cleaned["difficulty"],
+            self._rng,
+            self._seen,
+            self._lock,
+        )
 
     # Alias matching the module-level function name.
     generate_quest = generate
