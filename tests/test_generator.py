@@ -59,9 +59,9 @@ class TestGenerateQuest(unittest.TestCase):
         quest = generate_quest("swamp", challenge_rating=4)
         self.assertIn("level 4 challenges", quest)
 
-    def test_generator_class_supports_rating_aliases_and_rejects_unknown_kwargs(self):
+    def test_generator_class_supports_challenge_rating_keyword(self):
         generator = QuestGenerator()
-        quest = generator.generate("mountain", rating=3)
+        quest = generator.generate("mountain", challenge_rating=3)
         self.assertIn("level 3 challenges", quest)
         with self.assertRaises(TypeError):
             generator.generate("forest", 2, unknown_arg=True)

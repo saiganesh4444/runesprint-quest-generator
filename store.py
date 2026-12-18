@@ -30,9 +30,7 @@ class QuestStore:
                 "id": self._next_id,
                 "theme": theme,
                 "difficulty": difficulty,
-                "challenge_rating": difficulty,
                 "quest": quest,
-                "description": quest,
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
             self._next_id += 1

@@ -259,12 +259,33 @@ OPENERS: tuple[str, ...] = (
     "path, and {npc} is offering a reward for anyone bold enough to clear it.",
     "A weather-beaten notice in {place} warns of {challenge} near a {theme} "
     "landmark; {npc} asks your party to investigate before more are lost.",
+    "Travellers reaching {place} tell of {challenge} on a {theme} trail, and "
+    "{npc} wants the road reopened before the next caravan passes.",
+    "It started quietly near {place}: {challenge} appeared on the {theme} path, "
+    "and now {npc} is asking the party to see it through.",
+)
+
+# Optional colour between the opener and the mission ("" = leave it out).
+DETAILS: tuple[str, ...] = (
+    "Travellers say the paths around {place} change after dark, so keep a light handy.",
+    "Ask around {place} first — the locals know which trails to avoid.",
+    "Nobody agrees on exactly where in {place} the trouble started.",
+    "The weather in these {theme} lands has been bad all week, which complicates the hunt.",
+    "",
+)
+
+MISSION_TEMPLATES: tuple[str, ...] = (
+    "Your mission is to recover the lost relic hidden in {place}",
+    "The party must recover the lost relic hidden in {place}",
+    "Brave {place} and recover the lost relic hidden there",
 )
 
 CLOSERS: tuple[str, ...] = (
     "Bring back proof of success and claim {reward} as your payment.",
     "Return safely with {reward} waiting as the promised reward.",
     "Succeed, and {reward} is yours — plus the gratitude of {place}.",
+    "Whoever clears the way can keep {reward} — no questions asked.",
+    "The reward waiting at the end is {reward}.",
 )
 
 
@@ -306,10 +327,8 @@ def _coerce_difficulty(value: Any) -> int | None:
 def validate_quest_input(payload: Any) -> dict[str, Any]:
     """Validate raw input and return ``{"theme": str, "difficulty": int}``.
 
-    Accepts the documented keys plus the aliases ``challenge_rating`` and
-    ``challengeRating`` for the rating, so clients written against either
-    name work. Themes are case-insensitive and surrounding whitespace is
-    ignored.
+    Accepts ``difficulty`` or its alias ``challenge_rating`` for the rating.
+    Themes are case-insensitive and surrounding whitespace is ignored.
 
     Raises:
         QuestValidationError: with a message that distinguishes the three
@@ -331,8 +350,6 @@ def validate_quest_input(payload: Any) -> dict[str, Any]:
         difficulty_raw = payload.get("difficulty")
     elif "challenge_rating" in payload:
         difficulty_raw = payload.get("challenge_rating")
-    elif "challengeRating" in payload:
-        difficulty_raw = payload.get("challengeRating")
     else:
         difficulty_raw = None
 
@@ -394,21 +411,28 @@ def validate_quest_input(payload: Any) -> dict[str, Any]:
 def _build_once(theme: str, difficulty: int, rng: random.Random) -> str:
     data = THEME_DATA[theme]
     place = rng.choice(data["places"])
-    return (
+    sentences = [
         rng.choice(OPENERS).format(
             place=place,
             theme=theme,
             npc=rng.choice(NPCS),
             challenge=rng.choice(data["challenges"]),
         )
-        + f" Your mission is to recover the lost relic hidden in {place} — "
-        f"{DIFFICULTY_FLAVOUR[difficulty]} featuring level {difficulty} "
+    ]
+    detail = rng.choice(DETAILS)
+    if detail:
+        sentences.append(detail.format(place=place, theme=theme))
+    sentences.append(
+        rng.choice(MISSION_TEMPLATES).format(place=place)
+        + f" — {DIFFICULTY_FLAVOUR[difficulty]} featuring level {difficulty} "
         f"challenges, where {rng.choice(TWISTS)}."
-        + " "
-        + rng.choice(CLOSERS).format(
+    )
+    sentences.append(
+        rng.choice(CLOSERS).format(
             place=place, reward=rng.choice(data["rewards"])
         )
     )
+    return " ".join(sentences)
 
 
 # Session-wide memory for the module-level convenience function, so repeated
@@ -423,27 +447,9 @@ def reset_generated_quests() -> None:
         _seen.clear()
 
 
-def _resolve_difficulty(
-    difficulty: Any,
-    challenge_rating: Any,
-    kwargs: dict[str, Any],
-    caller_name: str,
-) -> Any:
-    """Resolve difficulty and accepted keyword aliases, rejecting unknown kwargs."""
-    if difficulty is None:
-        difficulty = challenge_rating
-    if difficulty is None:
-        for alias in ("rating", "level", "challengeRating"):
-            if alias in kwargs:
-                difficulty = kwargs.pop(alias)
-                break
-    else:
-        for alias in ("rating", "level", "challengeRating"):
-            kwargs.pop(alias, None)
-    if kwargs:
-        unexpected = ", ".join(sorted(kwargs))
-        raise TypeError(f"{caller_name}() got unexpected keyword(s): {unexpected}")
-    return difficulty
+def _resolve_difficulty(difficulty: Any, challenge_rating: Any) -> Any:
+    """Return the rating from whichever of the two names was supplied."""
+    return difficulty if difficulty is not None else challenge_rating
 
 
 def _generate_unique(
@@ -470,14 +476,13 @@ def generate_quest(
     *,
     challenge_rating: Any = None,
     rng: random.Random | None = None,
-    **kwargs: Any,
 ) -> str:
     """Generate a unique quest description for ``theme`` at ``difficulty``.
 
     Args:
         theme: one of :data:`VALID_THEMES` (case-insensitive).
-        difficulty: challenge rating, 1-4. ``challenge_rating`` (or
-            ``rating``/``level``) may be passed by keyword instead.
+        difficulty: challenge rating, 1-4. ``challenge_rating`` may be
+            passed by keyword instead.
         rng: optional ``random.Random`` for reproducible output in tests.
             When supplied, generation is a pure function of that RNG;
             when omitted, a session-wide memory guarantees no repeats.
@@ -489,9 +494,7 @@ def generate_quest(
     Raises:
         QuestValidationError: for empty or invalid inputs.
     """
-    difficulty = _resolve_difficulty(
-        difficulty, challenge_rating, kwargs, "generate_quest"
-    )
+    difficulty = _resolve_difficulty(difficulty, challenge_rating)
     cleaned = validate_quest_input({"theme": theme, "difficulty": difficulty})
     theme = cleaned["theme"]
     difficulty = cleaned["difficulty"]
@@ -519,12 +522,9 @@ class QuestGenerator:
         difficulty: Any = None,
         *,
         challenge_rating: Any = None,
-        **kwargs: Any,
     ) -> str:
         """Return a quest not previously returned by this instance."""
-        resolved = _resolve_difficulty(
-            difficulty, challenge_rating, kwargs, "QuestGenerator.generate"
-        )
+        resolved = _resolve_difficulty(difficulty, challenge_rating)
         cleaned = validate_quest_input({"theme": theme, "difficulty": resolved})
         return _generate_unique(
             cleaned["theme"],

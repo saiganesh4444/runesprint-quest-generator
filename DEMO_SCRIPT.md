@@ -107,6 +107,24 @@ call the generator, store, respond. Errors: 400 validation, 404, 405,
 > are fixed/documented in the README's AI-usage section. Thanks
 > for watching."
 
+## If they ask you about a decision (short honest answers)
+
+- **Why no Flask?** One less thing to install for the reviewer;
+  `python app.py` runs anywhere. The logic is separate from transport,
+  so I could swap the server later without touching generation.
+- **Why check empty before invalid?** `""` is both empty and not a
+  valid theme. The brief wants the friendlier “both fields are
+  required” message for that case, so emptiness is checked first.
+- **How do you guarantee required phrases / uniqueness?** The phrases
+  are built into the mission sentence itself, and the generator
+  remembers handed-out quests and re-rolls on a repeat.
+- **Limitations?** History is in-memory and shared (resets on
+  restart), no auth — fine for this scope; `QuestStore` is where a
+  database would go.
+- **AI usage?** Disclosed in the README: AI tools helped draft and
+  later audit/expand the code; I verified it with the test suite and
+  live API checks and fixed the bugs that turned up.
+
 ## Recording checklist
 
 - [ ] Webcam on and visible the whole time (brief requires it)

@@ -72,17 +72,13 @@ Response `200 OK` (quest text varies per call — it is randomly generated):
 {
   "quest": "Rumours from the Tomb of the Ninth King speak of a ruins expedition gone wrong: the keeper of the local inn begs your party for help after animated statues scattered the clues wide. Your mission is to recover the lost relic hidden in the Tomb of the Ninth King — a gentle beginner trial, fit for a first outing featuring level 1 challenges, where a rival party is already racing toward the same prize. Bring back proof of success and claim a ring that hums near hidden doors as your payment.",
   "description": "<same quest text>",
-  "quest_description": "<same quest text>",
   "theme": "ruins",
   "difficulty": 1,
-  "challenge_rating": 1,
-  "level": 1,
   "id": 1
 }
 ```
 
-The quest is available under `quest`, `description` and `quest_description`
-so clients written against any of the usual field names find it.
+`description` mirrors `quest` for clients that look for that field name.
 
 ### Get the last 4 quests
 

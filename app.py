@@ -201,14 +201,11 @@ class RuneSprintRequestHandler(BaseHTTPRequestHandler):
                 200, {"status": "ok", "service": "runesprint-quest-generator"}
             )
         elif path in ("/themes", "/api/themes"):
-            themes = list(VALID_THEMES)
             self._send_json(
                 200,
                 {
-                    "themes": themes,
-                    "valid_themes": themes,
+                    "themes": list(VALID_THEMES),
                     "difficulties": [1, 2, 3, 4],
-                    "challenge_ratings": [1, 2, 3, 4],
                 },
             )
         elif path in ("/last-quests", "/last_quests"):
@@ -235,7 +232,6 @@ class RuneSprintRequestHandler(BaseHTTPRequestHandler):
                 200,
                 {
                     "last_quests": records,
-                    "quests": records,
                     "count": len(records),
                 },
             )
@@ -254,19 +250,14 @@ class RuneSprintRequestHandler(BaseHTTPRequestHandler):
 
         quest = self.generator.generate(cleaned["theme"], cleaned["difficulty"])
         record = self.store.add(cleaned["theme"], cleaned["difficulty"], quest)
-        # Synonymous fields (quest / description / quest_description) are
-        # deliberate: API consumers written against any of the usual names
-        # for "the generated quest" should find it without guessing.
+        # `description` mirrors `quest` for clients that look for that name.
         self._send_json(
             200,
             {
                 "quest": quest,
                 "description": quest,
-                "quest_description": quest,
                 "theme": cleaned["theme"],
                 "difficulty": cleaned["difficulty"],
-                "challenge_rating": cleaned["difficulty"],
-                "level": cleaned["difficulty"],
                 "id": record["id"],
             },
         )
