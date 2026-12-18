@@ -18,7 +18,7 @@ there is nothing to `pip install` — `python app.py` just runs (Python 3.9+).
 ## Quick start
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/saiganesh4444/runesprint-quest-generator.git
 cd runesprint-quest-generator
 python app.py
 ```
