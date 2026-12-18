@@ -52,7 +52,7 @@
   }
   button:hover:not(:disabled) { filter: brightness(1.08); }
   button:disabled { opacity: .6; cursor: wait; }
-  .form-actions { grid-column: 1 / -1; }
+  .form-actions { grid-column: 1 / -1; display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
   .error {
     display: none; background: var(--error-bg); color: var(--error-text);
     border: 1px solid #ff9d8a66; border-radius: 10px; padding: .9rem 1rem; margin-top: 1rem;
@@ -110,13 +110,17 @@
       </div>
       <div class="form-actions">
         <button type="submit" id="generate-btn">Generate quest</button>
+        <button type="button" class="ghost-btn" id="random-btn">Surprise me</button>
       </div>
     </form>
     <div class="error" id="error-box" role="alert"></div>
   </section>
 
   <section id="result" hidden aria-live="polite">
-    <h2>Your quest</h2>
+    <div class="row">
+      <h2>Your quest</h2>
+      <button type="button" class="ghost-btn" id="copy-btn">Copy quest</button>
+    </div>
     <p class="quest" id="quest-text"></p>
     <p class="quest-meta" id="quest-meta"></p>
   </section>
@@ -224,6 +228,25 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("refresh-btn").addEventListener("click", refreshLastQuests);
+document.getElementById("random-btn").addEventListener("click", () => {
+  const themeSelect = document.getElementById("theme");
+  const diffSelect = document.getElementById("difficulty");
+  themeSelect.selectedIndex = Math.floor(Math.random() * themeSelect.options.length);
+  diffSelect.selectedIndex = Math.floor(Math.random() * diffSelect.options.length);
+  form.requestSubmit();
+});
+document.getElementById("copy-btn").addEventListener("click", async () => {
+  const copyBtn = document.getElementById("copy-btn");
+  const text = questText.textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copyBtn.textContent = "Copied!";
+  } catch (err) {
+    copyBtn.textContent = "Copy failed";
+  }
+  setTimeout(() => { copyBtn.textContent = "Copy quest"; }, 1600);
+});
 checkHealth();
 refreshLastQuests();
 </script>
